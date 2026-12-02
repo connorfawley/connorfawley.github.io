@@ -287,6 +287,9 @@
   .ap p{font-size:.88rem;margin-bottom:8px}
   .ap .lesson{font-style:italic;opacity:.85;margin-bottom:0}
   @media (max-width:820px){.approach{grid-template-columns:1fr}}
+  /* Instagram players: size to the tile's width so the whole post shows (no cropping or inner scrollbars) */
+  .embed.p-ig.is-tall{container-type:inline-size}
+  .embed.p-ig.is-tall[data-h] iframe,.embed.p-ig.is-tall iframe{height:calc(100cqw * 16 / 9 + 150px)!important;aspect-ratio:auto!important;max-width:100%}
   .embed.is-raw .raw-embed{display:flex;justify-content:center;max-width:100%;overflow:hidden}
   .embed.is-raw .raw-embed > *{max-width:100%!important;min-width:0!important}
 </style>
@@ -598,6 +601,15 @@ function embedUrl(el){
 }
 function escapeHTML(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderRawEmbed(el,code){
+  /* Instagram & TikTok embed codes: show the clean video player so it fits the tile instead of a cropped post card */
+  const perm=(code.match(/data-instgrm-permalink=["']([^"']+)["']/i)||code.match(/class=["'][^"']*tiktok-embed[^"']*["'][^>]*cite=["']([^"']+)["']/i)||[])[1];
+  const pv=perm&&toEmbed(perm.replace(/&amp;/g,'&'));
+  if(pv){
+    el.classList.remove('is-wide','is-tall','is-square','p-ig','p-tt','p-yt','p-vimeo','is-raw');
+    el.classList.add('is-'+(el.dataset.shape||pv.shape),'p-'+pv.p);
+    el.innerHTML='<iframe src="'+pv.src+'" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe><a class="link" href="'+escapeHTML(pv.link)+'" target="_blank" rel="noopener">Open original video ↗</a>';
+    return;
+  }
   const tpl=document.createElement('template'); tpl.innerHTML=code.trim();
   const src=((code.match(/src=["']([^"']+)["']/i)||[])[1]||'').replace(/&amp;/g,'&');
   const v=toEmbed(src)||toEmbed(((code.match(/(?:data-instgrm-permalink|cite)=["']([^"']+)["']/i)||[])[1]||''));
